@@ -6,8 +6,21 @@ suppressPackageStartupMessages({
   library(command)
 })
 
-cmd_assign(.migration = "out/migration.rds",
-                    .exposure = "out/exposure.rds", .out = "out/data.csv")
+cmd_assign(.migration = "out/england-region-migration-2026-09-25.work/migration.rds",
+           .exposure = "out/england-region-migration-2026-09-25.work/exposure.rds",
+           .out = "out/england-region-migration-2026-09-25.work/data.csv")
+
+## standard order of regions
+region_levels <- c("North East",
+                   "North West",
+                   "Yorkshire and The Humber",
+                   "East Midlands",
+                   "West Midlands",
+                   "East of England",
+                   "London",
+                   "South East",
+                   "South West")
+
 
 ## Read -----------------------------------------------------------------------
 
@@ -31,14 +44,18 @@ age_assert(target_ages, no_overlap = TRUE, no_gap = TRUE,
 stopifnot(is.factor(migration$age), identical(levels(migration$age), target_ages),
           is.factor(exposure$age), identical(levels(exposure$age), target_ages),
           setequal(migration$age, target_ages), setequal(exposure$age, target_ages))
+stopifnot(setequal(migration$reg_orig, region_levels))
+stopifnot(setequal(migration$reg_dest, region_levels))
+
 
 ## Join -----------------------------------------------------------------------
 
-# Origin exposure is one row per origin-age-sex-year; it repeats across destinations.
+# Exposure is one row per origin-age-sex-year; it repeats across destinations.
 out <- migration |>
   left_join(exposure, by = c("reg_orig" = "region", "age", "sex", "time"),
             relationship = "many-to-one") |>
-  rename(exposure_orig = exposure) |>
+  mutate(reg_orig = factor(reg_orig, levels = region_levels),
+         reg_dest = factor(reg_dest, levels = region_levels)) |>
   arrange(time, reg_orig, reg_dest, sex, age)
 
 ## Assert ---------------------------------------------------------------------
@@ -51,7 +68,7 @@ stopifnot(nrow(out) == expected_rows, !anyNA(out), !anyDuplicated(out[keys]),
           setequal(out$time, years), setequal(out$age, target_ages),
           setequal(out$sex, c("Female", "Male")),
           all(is.finite(out$mig)), all(out$mig >= 0),
-          all(is.finite(out$exposure_orig)), all(out$exposure_orig >= 0),
+          all(is.finite(out$exposure)), all(out$exposure >= 0),
           isTRUE(all.equal(sum(out$mig), sum(migration$mig), tolerance = 1e-10)))
 
 ## Write ----------------------------------------------------------------------

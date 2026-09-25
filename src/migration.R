@@ -1,25 +1,26 @@
 command::use_renv()
 
 suppressPackageStartupMessages({
-  library(dplyr)
   library(agetime)
   library(command)
+  library(dplyr)
+  library(DBI)
 })
 
 cmd_assign(.database = "../ukmig/out/ukmig.duckdb",
-                    .out = "out/migration.rds")
+           .out = "out/england-region-migration-2026-09-25.work/migration.rds")
 
 ## Extract --------------------------------------------------------------------
 
 # Inter-region moves only; local authorities are aggregated in the database.
-con <- DBI::dbConnect(duckdb::duckdb(), dbdir = .database, read_only = TRUE,
+con <- dbConnect(duckdb::duckdb(), dbdir = .database, read_only = TRUE,
                       config = list(memory_limit = "2GB", threads = "2"))
 tryCatch({
-  regions <- DBI::dbGetQuery(con, "SELECT DISTINCT region FROM region_lookup ORDER BY region")$region
-  years <- DBI::dbGetQuery(con, "SELECT DISTINCT time FROM mig ORDER BY time")$time
+  regions <- dbGetQuery(con, "SELECT DISTINCT region FROM region_lookup ORDER BY region")$region
+  years <- dbGetQuery(con, "SELECT DISTINCT time FROM mig ORDER BY time")$time
   stopifnot(length(regions) == 9L, !anyNA(regions), length(years) > 0L,
             identical(years, seq.int(min(years), max(years))))
-  migration <- DBI::dbGetQuery(con, "SELECT ro.region AS reg_orig,
+  migration <- dbGetQuery(con, "SELECT ro.region AS reg_orig,
     rd.region AS reg_dest, m.age, m.sex, m.time, SUM(m.value) AS mig
     FROM mig AS m
     INNER JOIN region_lookup AS ro ON m.outla = ro.lad23cd
@@ -27,7 +28,7 @@ tryCatch({
     WHERE ro.region <> rd.region
     GROUP BY ro.region, rd.region, m.age, m.sex, m.time")
 
-}, finally = DBI::dbDisconnect(con, shutdown = TRUE))
+}, finally = dbDisconnect(con, shutdown = TRUE))
 
 target_ages <- age_labels_one(lower_last = 90)
 age_assert(target_ages, no_overlap = TRUE, no_gap = TRUE,

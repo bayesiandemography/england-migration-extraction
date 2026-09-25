@@ -20,7 +20,7 @@ boundaries and the December 2023 England local-authority-to-region lookup.
 | `sex` | Text | `Female` or `Male` |
 | `time` | Integer | Year ending 30 June |
 | `mig` | Numeric | Estimated internal migration moves during that year |
-| `exposure_orig` | Numeric | Origin person-years for the cohort that is this age at 30 June of `time` |
+| `exposure` | Numeric | Origin person-years for the cohort that is this age at 30 June of `time` |
 
 The unique key is `reg_orig`, `reg_dest`, `age`, `sex`, `time`. The CSV is UTF-8,
 comma-delimited, with a header and no row-name column. There are no missing
@@ -53,7 +53,7 @@ measured person-time. Births include infants who die before mid-year.
 For migration years 2012–2024 the calculation uses populations from 30 June 2011
 through 30 June 2024 and births in each of those migration years. Origin
 exposure repeats for each destination of a given origin-age-sex-year group.
-Deduplicate `exposure_orig` across destinations before summing it; otherwise
+Deduplicate `exposure` across destinations before summing it; otherwise
 origin person-years would be counted eight times.
 
 ## Sources and provenance
