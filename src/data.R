@@ -76,7 +76,8 @@ stopifnot(nrow(out) == expected_rows, !anyNA(out), !anyDuplicated(out[keys]),
           setequal(out$sex, c("Female", "Male")),
           all(is.finite(out$mig)), all(out$mig >= 0),
           all(is.finite(out$exposure)), all(out$exposure >= 0),
-          isTRUE(all.equal(sum(out$mig), sum(migration$mig), tolerance = 1e-10)))
+          isTRUE(all.equal(sum(out$mig), sum(round(migration$mig)), tolerance = 1e-10)),
+          isTRUE(all(out$mig == round(out$mig))))
 
 ## Write ----------------------------------------------------------------------
 
