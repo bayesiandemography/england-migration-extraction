@@ -58,6 +58,13 @@ out <- migration |>
          reg_dest = factor(reg_dest, levels = region_levels)) |>
   arrange(time, reg_orig, reg_dest, sex, age)
 
+
+## Round 'mig' ---------------------------------------------------------------
+
+out <- out |>
+  mutate(mig = round(mig))
+
+
 ## Assert ---------------------------------------------------------------------
 
 keys <- c("reg_orig", "reg_dest", "age", "sex", "time")
