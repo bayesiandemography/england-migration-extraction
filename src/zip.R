@@ -2,8 +2,9 @@ command::use_renv()
 
 suppressPackageStartupMessages(library(command))
 
-cmd_assign(.data = "out/data.csv", .notes = "out/README.md",
-                    .out = paste0("out/england-region-migration-", Sys.Date(), ".zip"))
+cmd_assign(.data = "out/england-region-migration-2026-12-03.work/data.csv",
+           .notes = "out/england-region-migration-2026-12-03.work/README.md",
+           .out = "out/england-region-migration-2026-12-03.zip")
 
 ## Assert ---------------------------------------------------------------------
 

@@ -2,8 +2,10 @@ command::use_renv()
 
 suppressPackageStartupMessages(library(command))
 
-cmd_assign(.data = "out/data.csv", .notes = "data-notes.md",
-                    .ukmig_commit = "", .out = "out/README.md")
+cmd_assign(.data = "out/england-region-migration-2026-12-03.work/data.csv",
+           .notes = "data-notes.md",
+           .ukmig_commit = "",
+           .out = "out/england-region-migration-2026-12-03.work/README.md")
 
 ## Assert ---------------------------------------------------------------------
 

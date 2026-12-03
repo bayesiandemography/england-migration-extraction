@@ -1,91 +1,94 @@
 # England migration extraction
 
-This companion project reads the `ukmig` database and produces a named ZIP
-containing `data.csv` and `README.md`. The core research project uses that ZIP
-and has no dependency on `ukmig` or this extraction repository.
+This project produced the input data for
+[`england-migration`](https://github.com/bayesiandemography/england-migration),
+the analysis of migration between English regions. It reads the
+[`ukmig`](https://github.com/bayesiandemography/ukmig) database of official
+statistics on internal migration and population, and writes a single ZIP
+containing `data.csv` and a `README.md` that documents it.
 
-The extract covers moves between distinct English regions, single-year ages
-0–89 and `90+`, both sexes, and every migration year in the database. Origin
-exposure is cohort-oriented: migration age is age on 30 June at the end of the
-year. See [data-notes.md](data-notes.md) for column definitions, age
-interpretation, source attribution and the repeated-exposure convention.
-
-## Build
-
-Use R 4.6.1 and restore the recorded dependencies from this project directory:
-
-```r
-renv::restore()
+```text
+ukmig                         database of cleaned ONS statistics
+  └─> england-migration-extraction   (this project) selects, aggregates, packages
+        └─> england-migration       analysis, which uses only the ZIP
 ```
 
-The project has its own `renv.lock`. `command` comes from CRAN; `agetime` is
-pinned to a GitHub revision. No sibling package checkout is required. The `zip`
-command must also be available. R sessions started here activate `renv` through
-`.Rprofile`.
+The analysis needs only the ZIP, which is stored in `england-migration`. This
+project is here to show how the ZIP was made, and to let others reproduce it.
 
-Commit the extraction code and notes before producing a release, then run:
+## The data
 
-```sh
-make
-```
+`data.csv` has one row for each origin region, destination region, age, sex
+and year. It holds:
 
-The default database is `../ukmig/out/ukmig.duckdb`. The default output is
-`out/england-region-migration-YYYY-MM-DD.zip`, using the local date. `Makefile`
-records the known database build commit. To use another database build or make
-another release on the same day, supply the corresponding values explicitly:
+- estimated moves between the nine English regions, for years ending 30 June
+  2012–2024, by single year of age 0–89 and `90+`, and sex
+- the person-years of exposure in the origin region for each cohort.
 
-```sh
-make DATABASE=/path/to/ukmig.duckdb UKMIG_COMMIT=<full-build-commit> OUT=out/england-region-migration-YYYY-MM-DD-2.zip
-```
+The data dictionary, [data-notes.md](data-notes.md), gives the columns, age and
+time definitions, how exposure is calculated, sources and licence. The same
+text, headed by the release's provenance, is the `README.md` inside the ZIP.
 
-Replace the example placeholders before running that command. The producer is
-responsible for supplying the actual database build commit. Changing the central
-checkout alone does not change the provenance of an existing database. This
-project opens the database read-only and does not build or modify it.
+## Release used in the analysis
 
-The packaging script refuses to overwrite an existing ZIP. If code or inputs change,
-choose a new output name; never replace a released archive. Output ZIPs are
-ignored here and preserved with Git LFS in the receiving research repository.
-There is deliberately no target that deletes released ZIPs.
+| | |
+| --- | --- |
+| ZIP | `england-region-migration-2026-12-03.zip` |
+| `ukmig` database built at commit | `d6f8ad649770859853a3efcb8ce8e4f227b73a30` |
+| Extraction code | tag `release-2026-12-03` |
+| SHA-256 of `data.csv` | `c9e8204efd34ea992d4573218d4d3ebc7b2c981a4637b684b5633eb16414ab56` |
 
-## Implementation and checks
+## Reproducing the data
 
-Each script is standalone, named after the file it writes, declares its inputs
-and single output through `command::cmd_assign()`, and communicates through
-files. No script sources another script. Make connects these steps:
+Requirements: R 4.6.1, Git LFS, GNU Make, and the `zip` command.
 
-| Script | Responsibility | Output |
+1. Build the database. Clone `ukmig` beside this project, check out the commit
+   above, and follow its README (`git lfs pull`, `renv::restore()`, `make`).
+2. Clone this project, check out the tag, and restore its R packages:
+
+   ```sh
+   git checkout release-2026-12-03
+   ```
+
+   ```r
+   renv::restore()
+   ```
+
+3. Build the ZIP:
+
+   ```sh
+   make OUT=out/england-region-migration-2026-12-03.zip
+   ```
+
+4. Check that the checksum of `out/england-region-migration-2026-12-03.work/data.csv`
+   matches the one above, for example with `shasum -a 256`. The ZIP itself will
+   not match byte for byte, because its README records when it was created.
+
+The `Makefile` expects the database at `../ukmig/out/ukmig.duckdb`; supply
+`DATABASE=/path/to/ukmig.duckdb` to use another location. The database is opened
+read-only.
+
+## How it works
+
+Each script in `src/` writes one file, and the `Makefile` connects them.
+Intermediate files are in `out/<release name>.work/`.
+
+| Script | What it does | Output |
 | --- | --- | --- |
-| `src/migration.R` | Extract regional migration and harmonize ages with `agetime` | `migration.rds` |
-| `src/population.R` | Extract regional population for all required mid-year endpoints | `population.rds` |
-| `src/births.R` | Extract regional births by sex and year | `births.rds` |
-| `src/exposure.R` | Origin-only cohort exposure from population and births | `exposure.rds` |
-| `src/data.R` | Join origin exposure onto inter-region flows | `data.csv` |
-| `src/notes.R` | Add coverage and committed provenance to the data notes | `README.md` |
-| `src/zip.R` | Package and verify the CSV and README | Named ZIP |
+| `src/migration.R` | Extracts moves between regions, and combines ages into 0–89 and `90+` | `migration.rds` |
+| `src/population.R` | Extracts regional population at each 30 June needed | `population.rds` |
+| `src/births.R` | Extracts regional births by sex and year | `births.rds` |
+| `src/exposure.R` | Calculates origin exposure from population and births | `exposure.rds` |
+| `src/data.R` | Joins exposure to the flows and rounds migration | `data.csv` |
+| `src/notes.R` | Adds provenance to `data-notes.md` | `README.md` |
+| `src/zip.R` | Packages `data.csv` and `README.md`, and checks the archive | the ZIP |
 
-The intermediate files live in a `.work/` directory beside the named ZIP (for
-example, `out/england-region-migration-2026-09-20-2.work/`). Migration, population,
-births and exposure are RDS so age remains an `agetime` factor. Each release name
-gets its own intermediates. They are ignored by Git and remain available for
-inspection in R; only the ZIP is delivered to the research project.
+Each script checks its output before writing it: the full grid of regions, ages,
+sexes and years, unique keys, no missing or negative values, and unchanged
+totals when ages are combined.
 
-Use `make data` to build just the assembled CSV during development; it does
-not require a clean Git tree. Release notes require committed code and notes.
-To build a single step, use its output path as the Make target, with the same
-`OUT` setting. After changing checkouts, use `make -B data` to regenerate the
-intermediates rather than relying on timestamps alone.
+## Licence
 
-Validation checks the complete region-pair/age/sex/year grid, unique keys,
-nonnegative finite values, complete origin exposure, and conservation of
-migration and population totals during age coarsening. It reopens the ZIP and
-verifies the packaged files byte-for-byte against their inputs before publishing it.
-`dbplyr` is excluded from inferred dependencies: database queries use DBI, with
-dplyr operating only on in-memory tables.
-
-## Delivery
-
-Copy the named ZIP to the research project's input folder and commit it there
-with Git LFS alongside the explicit analysis input selection. Other researchers
-need the actual ZIP, not just its LFS pointer. No automatic publishing or copying
-to another repository is performed by this project.
+The code is released under the MIT licence; see [LICENSE](LICENSE). The data are
+adapted from Office for National Statistics data, licensed under the
+[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

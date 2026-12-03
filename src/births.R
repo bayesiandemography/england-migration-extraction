@@ -6,7 +6,7 @@ suppressPackageStartupMessages({
 })
 
 cmd_assign(.database = "../ukmig/out/ukmig.duckdb",
-                    .out = "out/births.rds")
+           .out = "out/england-region-migration-2026-12-03.work/births.rds")
 
 ## Extract --------------------------------------------------------------------
 

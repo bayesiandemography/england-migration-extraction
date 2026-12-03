@@ -6,8 +6,9 @@ suppressPackageStartupMessages({
   library(command)
 })
 
-cmd_assign(.population = "out/population.rds",
-                    .births = "out/births.rds", .out = "out/exposure.rds")
+cmd_assign(.population = "out/england-region-migration-2026-12-03.work/population.rds",
+           .births = "out/england-region-migration-2026-12-03.work/births.rds",
+           .out = "out/england-region-migration-2026-12-03.work/exposure.rds")
 
 ## Read -----------------------------------------------------------------------
 

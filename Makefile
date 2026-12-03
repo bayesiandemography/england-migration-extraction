@@ -1,6 +1,6 @@
 DATABASE ?= ../ukmig/out/ukmig.duckdb
 # The commit whose code and inputs produced DATABASE; update after a new build.
-UKMIG_COMMIT ?= cf7786cfa30b1f97601375f624878895e8f986db
+UKMIG_COMMIT ?= d6f8ad649770859853a3efcb8ce8e4f227b73a30
 OUT ?= out/england-region-migration-$(shell date +%Y-%m-%d).zip
 WORK := $(basename $(OUT)).work
 

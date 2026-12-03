@@ -6,9 +6,9 @@ suppressPackageStartupMessages({
   library(command)
 })
 
-cmd_assign(.migration = "out/england-region-migration-2026-09-25.work/migration.rds",
-           .exposure = "out/england-region-migration-2026-09-25.work/exposure.rds",
-           .out = "out/england-region-migration-2026-09-25.work/data.csv")
+cmd_assign(.migration = "out/england-region-migration-2026-12-03.work/migration.rds",
+           .exposure = "out/england-region-migration-2026-12-03.work/exposure.rds",
+           .out = "out/england-region-migration-2026-12-03.work/data.csv")
 
 ## standard order of regions
 region_levels <- c("North East",
@@ -61,8 +61,11 @@ out <- migration |>
 
 ## Round 'mig' ---------------------------------------------------------------
 
+# Some regional sums are exactly .5, but DuckDB adds in parallel, in no fixed
+# order, so they arrive a few ulps either side of .5. Rounding to 6 places
+# first removes that noise, so the result does not change between runs.
 out <- out |>
-  mutate(mig = round(mig))
+  mutate(mig = round(round(mig, 6)))
 
 
 ## Assert ---------------------------------------------------------------------
@@ -76,7 +79,7 @@ stopifnot(nrow(out) == expected_rows, !anyNA(out), !anyDuplicated(out[keys]),
           setequal(out$sex, c("Female", "Male")),
           all(is.finite(out$mig)), all(out$mig >= 0),
           all(is.finite(out$exposure)), all(out$exposure >= 0),
-          isTRUE(all.equal(sum(out$mig), sum(round(migration$mig)), tolerance = 1e-10)),
+          isTRUE(all.equal(sum(out$mig), sum(round(round(migration$mig, 6))), tolerance = 1e-10)),
           isTRUE(all(out$mig == round(out$mig))))
 
 ## Write ----------------------------------------------------------------------
